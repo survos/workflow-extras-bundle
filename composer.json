@@ -43,6 +43,8 @@
     "suggest": {
         "survos/workflow-messenger-bundle": "Execute transitions marked async through Symfony Messenger",
         "doctrine/doctrine-bundle": "Initial marking and kickoff on persist, plus state:iterate and state:stats",
-        "symfony/twig-bundle": "The workflow explorer at /workflow/{flowCode}"
+        "symfony/twig-bundle": "The workflow explorer at /workflow/{flowCode}",
+        "symfony/ux-twig-component": "The <twig:workflow:marking> component: an entity's place and transition buttons",
+        "symfony/ux-icons": "Entity icons (from field-bundle's #[EntityMeta]) on the workflow explorer"
     }
 }

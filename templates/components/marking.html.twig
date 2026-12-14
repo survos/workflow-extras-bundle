@@ -1,0 +1,89 @@
+{# Macros sit at the template root: Twig 3.27 deprecates them anywhere else. #}
+{# One button is one POST form with a CSRF token: a GET link that moves an entity could be fired by a prefetcher. #}
+{% macro apply_form(action, token, redirect, mode, cls, label, title) %}
+    <form method="post" action="{{ action }}" class="d-inline">
+        <input type="hidden" name="_token" value="{{ token }}">
+        {% if redirect %}<input type="hidden" name="redirect" value="{{ redirect }}">{% endif %}
+        {% if mode %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
+        <button type="submit" class="{{ cls }}"{% if title %} title="{{ title }}"{% endif %}>{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{# A blocked transition is shown dimmed, not hidden: it says what comes next and what stands in the way. #}
+{% macro blocked_button(t) %}
+    <span class="d-inline-block" tabindex="0" title="{{ t.blockers ? t.blockers|join(' · ') : 'Not available from the current place.' }}">
+        <button type="button" class="btn btn-sm btn-outline-secondary opacity-50" disabled style="pointer-events:none">{{ t.label }}</button>
+    </span>
+{% endmacro %}
+
+{% macro steps(places) %}
+    <div class="d-flex align-items-center gap-1 flex-wrap mb-2">
+        {% for p in places %}
+            <span class="badge rounded-pill {{ p.current ? 'text-bg-primary' : 'text-bg-light border text-muted' }}"{% if p.description %} title="{{ p.description }}"{% endif %}>
+                {% if p.current %}▶ {% endif %}{{ p.label }}
+            </span>
+            {% if p.flowsToNext %}<span class="text-muted small">→</span>{% elseif not loop.last %}<span class="text-muted small opacity-25">·</span>{% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% import _self as w %}
+
+<div{{ attributes }}>
+{% if this.hasWorkflow %}
+    {% set marking = this.marking|join(', ') %}
+    {% set placeMeta = this.placeMeta %}
+    {% set canApply = this.canApply %}
+    {% set transitions = this.transitions %}
+    {% set enabled = transitions|filter(t => t.enabled) %}
+    {% set blocked = transitions|filter(t => not t.enabled) %}
+    {% set token = canApply ? csrf_token('survos_workflow_extras_apply') : null %}
+    {% set badge %}<span class="badge text-bg-secondary font-monospace" title="{{ placeMeta.description ?? '' }}">{{ workflow_icon(placeMeta.icon ?? null) }} {{ marking }}</span>{% endset %}
+
+    {% if not showTransitions %}
+        {{ badge }}
+    {% elseif layout == 'table' %}
+        {% if showSteps %}{{ w.steps(this.places) }}{% endif %}
+        <div class="mb-2">{{ badge }}{% if placeMeta.description is defined %} <span class="text-muted small">{{ placeMeta.description }}</span>{% endif %}</div>
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Transition</th><th>Description</th><th></th></tr></thead>
+            <tbody>
+            {% for t in transitions %}
+                {% set action = canApply ? path('survos_workflow_extras_apply', {flowCode: this.workflowName, id: this.entityId, transition: t.name}) : null %}
+                <tr class="{{ t.enabled ? '' : 'text-muted' }}">
+                    <td class="font-monospace">{{ t.name }}{% if t.async %} <span class="badge text-bg-info" title="Queued for a worker">async</span>{% endif %}</td>
+                    <td class="small">{{ t.description }}{% if not t.enabled and t.blockers %}<div class="text-danger">{{ t.blockers|join(' · ') }}</div>{% endif %}</td>
+                    <td class="text-nowrap">
+                        {% if t.enabled and canApply %}
+                            {{ w.apply_form(action, token, redirectUrl, null, 'btn btn-sm btn-primary', t.async ? 'Queue' : 'Apply', t.description) }}
+                            {% if t.async %}{{ w.apply_form(action, token, redirectUrl, 'sync', 'btn btn-sm btn-outline-secondary', 'Run now', 'Run in this request instead of queuing it') }}{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        {% if showSteps %}{{ w.steps(this.places) }}{% endif %}
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            {{ badge }}
+            {% for t in enabled %}
+                {% set action = canApply ? path('survos_workflow_extras_apply', {flowCode: this.workflowName, id: this.entityId, transition: t.name}) : null %}
+                {% if not canApply %}
+                    <span class="badge text-bg-light border">→ {{ t.label }}</span>
+                {% elseif t.async %}
+                    {# The main half queues it, as production does; the second runs it now, so a failure shows here. #}
+                    <span class="btn-group">
+                        {{ w.apply_form(action, token, redirectUrl, null, 'btn btn-sm btn-primary', t.label ~ ' ⏱', (t.description ?? t.label) ~ ' (queued)') }}
+                        {{ w.apply_form(action, token, redirectUrl, 'sync', 'btn btn-sm btn-outline-primary', 'now', 'Run in this request instead of queuing it') }}
+                    </span>
+                {% else %}
+                    {{ w.apply_form(action, token, redirectUrl, null, 'btn btn-sm btn-primary', t.label, t.description) }}
+                {% endif %}
+            {% endfor %}
+            {% if showBlocked and canApply %}{% for t in blocked %}{{ w.blocked_button(t) }}{% endfor %}{% endif %}
+            {% if enabled is empty and not (showBlocked and canApply and blocked is not empty) %}<span class="text-muted small">no transitions available</span>{% endif %}
+        </div>
+    {% endif %}
+{% endif %}
+</div>

@@ -9,6 +9,8 @@
         .wf-canvas, .wf-sidebar { border: 1px solid #dce3ec; border-radius: 16px; background: #fff; overflow: hidden; box-shadow: 0 3px 12px #24324706; }
         .wf-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid #e8edf3; }
         .wf-eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 10px; font-weight: 700; color: var(--wf-muted); }
+        .wf-subjects .wf-subject { margin-top: 6px; }
+        .wf-subjects .wf-description { font-size: 13px; }
         .wf-toolbar h2 { margin: 3px 0 0; font-size: 16px; font-weight: 650; }
         .wf-controls { display: flex; gap: 6px; }
         .wf-button { border: 1px solid #dce3ec; border-radius: 8px; background: #fff; color: var(--wf-ink); padding: 7px 11px; font: inherit; font-size: 12px; cursor: pointer; }
@@ -91,6 +93,16 @@
             async: workflow.metadataStore.getMetadata('async', t) is same as(true),
         }]) %}
     {% endfor %}
+    <section class="wf-subjects mb-3" aria-label="Entities this workflow applies to">
+        <div class="wf-eyebrow">Applies to</div>
+        {% for entity in entities %}
+            <div class="wf-subject">
+                <strong>{{ workflow_icon(entity.icon) }} {{ entity.label }}</strong>
+                <code class="text-secondary small">{{ entity.class }}</code>
+                {% if entity.description %}<p class="wf-description mt-1">{{ entity.description }}</p>{% endif %}
+            </div>
+        {% endfor %}
+    </section>
     <div class="wf-explorer" {{ stimulus_controller(controller, {digraph: digraphData, details: {places: placeDetails, transitions: transitionDetails}}) }}>
         <div class="wf-layout">
             <section class="wf-canvas" aria-label="Workflow diagram">

@@ -63,6 +63,10 @@ final class SurvosWorkflowExtrasBundle extends AbstractSurvosBundle implements C
         if ($config['routes_enabled'] && class_exists(\Survos\MenuBundle\SurvosMenuBundle::class) && isset($builder->getParameter('kernel.bundles')['SurvosMenuBundle'])) {
             $container->services()->set(Menu\WorkflowMenuListener::class)->autowire()->autoconfigure();
         }
+        if (class_exists(\Symfony\UX\TwigComponent\Attribute\AsTwigComponent::class) && isset($builder->getParameter('kernel.bundles')['TwigComponentBundle'])) {
+            // <twig:workflow:marking :subject="entity"/>
+            $container->services()->set(Twig\Components\WorkflowMarking::class)->autowire()->autoconfigure();
+        }
         if (class_exists(\Twig\Extension\AbstractExtension::class)) {
             $container->services()->set(Twig\WorkflowIconExtension::class)
                 ->autowire()->tag('twig.extension');
