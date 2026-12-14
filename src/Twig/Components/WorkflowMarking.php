@@ -6,6 +6,7 @@ namespace Survos\WorkflowExtrasBundle\Twig\Components;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Survos\WorkflowExtrasBundle\Service\WorkflowCatalog;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Workflow\TransitionBlocker;
 use Symfony\Component\Workflow\WorkflowInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -15,6 +16,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  *
  *     <twig:workflow:marking :subject="interest"/>
  *     <twig:workflow:marking :subject="bill" layout="table" :showSteps="true"/>
+ *     <twig:workflow:marking :subject="interest" :sync="false"/>   (queue async transitions even in debug)
  *
  * Ported from state-bundle's state:workflow-marking, without its force-place control,
  * pending steps and global keys. The buttons post to the survos_workflow_extras_apply route.
@@ -39,13 +41,25 @@ final class WorkflowMarking
     /** false shows the badge only, as in a list row or a search hit. */
     public bool $showTransitions = true;
 
+    /**
+     * Run every transition in the request, async ones included, so its work shows in the profiler.
+     * Defaults to on in debug, off otherwise (async transitions are then queued).
+     */
+    public ?bool $sync = null;
+
     /** Where to go after a transition; defaults to the page the button was on. */
     public ?string $redirectUrl = null;
 
     public function __construct(
         private readonly WorkflowCatalog $catalog,
         private readonly ?ManagerRegistry $doctrine = null,
+        #[Autowire('%kernel.debug%')] private readonly bool $debug = false,
     ) {
+    }
+
+    public function runsNow(): bool
+    {
+        return $this->sync ?? $this->debug;
     }
 
     /** No workflow supports the subject: the template renders nothing instead of failing. */

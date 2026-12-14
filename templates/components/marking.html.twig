@@ -34,6 +34,7 @@
     {% set marking = this.marking|join(', ') %}
     {% set placeMeta = this.placeMeta %}
     {% set canApply = this.canApply %}
+    {% set sync = this.runsNow %}
     {% set transitions = this.transitions %}
     {% set enabled = transitions|filter(t => t.enabled) %}
     {% set blocked = transitions|filter(t => not t.enabled) %}
@@ -55,8 +56,8 @@
                     <td class="small">{{ t.description }}{% if not t.enabled and t.blockers %}<div class="text-danger">{{ t.blockers|join(' · ') }}</div>{% endif %}</td>
                     <td class="text-nowrap">
                         {% if t.enabled and canApply %}
-                            {{ w.apply_form(action, token, redirectUrl, null, 'btn btn-sm btn-primary', t.async ? 'Queue' : 'Apply', t.description) }}
-                            {% if t.async %}{{ w.apply_form(action, token, redirectUrl, 'sync', 'btn btn-sm btn-outline-secondary', 'Run now', 'Run in this request instead of queuing it') }}{% endif %}
+                            {{ w.apply_form(action, token, redirectUrl, sync ? 'sync' : null, 'btn btn-sm btn-primary', t.async and not sync ? 'Queue' : 'Apply', t.description) }}
+                            {% if t.async and not sync %}{{ w.apply_form(action, token, redirectUrl, 'sync', 'btn btn-sm btn-outline-secondary', 'Run now', 'Run in this request instead of queuing it') }}{% endif %}
                         {% endif %}
                     </td>
                 </tr>
@@ -71,6 +72,8 @@
                 {% set action = canApply ? path('survos_workflow_extras_apply', {flowCode: this.workflowName, id: this.entityId, transition: t.name}) : null %}
                 {% if not canApply %}
                     <span class="badge text-bg-light border">→ {{ t.label }}</span>
+                {% elseif t.async and sync %}
+                    {{ w.apply_form(action, token, redirectUrl, 'sync', 'btn btn-sm btn-primary', t.label, (t.description ?? t.label) ~ ' (runs now, not queued)') }}
                 {% elseif t.async %}
                     {# The main half queues it, as production does; the second runs it now, so a failure shows here. #}
                     <span class="btn-group">

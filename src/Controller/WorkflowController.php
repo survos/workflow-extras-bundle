@@ -73,7 +73,8 @@ final readonly class WorkflowController
      * so a transition marked async is queued. mode=sync runs it in this request instead.
      * Allowed in debug, otherwise only to ROLE_ADMIN.
      */
-    #[Route('/{flowCode}/apply/{id}/{transition}', name: 'survos_workflow_extras_apply', methods: ['POST'])]
+    // The id may contain a slash (an OCD id: ocd-bill/<uuid>); the transition is the last segment.
+    #[Route('/{flowCode}/apply/{id}/{transition}', name: 'survos_workflow_extras_apply', requirements: ['id' => '.+', 'transition' => '[^/]+'], methods: ['POST'])]
     public function apply(string $flowCode, string $id, string $transition, Request $request): RedirectResponse
     {
         if (!$this->debug && !$this->authorization?->isGranted('ROLE_ADMIN')) {
